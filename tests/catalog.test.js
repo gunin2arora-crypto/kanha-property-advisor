@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {searchProperties,propertyDetail,propertyTools} from '../src/catalog.js';
+test('all catalog listings',()=>assert.equal(searchProperties().length,4));
+test('budget under 3 crore, 3 BHK',()=>assert.deepEqual(searchProperties({maxPriceCr:3,minBhk:3}).map(p=>p.id),['KP-101']));
+test('matches case insensitive locality and spelling variation',()=>assert.equal(searchProperties({area:'Mansarovar Garden'})[0].id,'KP-104'));
+test('Kirti Nagar comparison',()=>assert.equal(searchProperties({area:'kirti nagar'}).length,2));
+test('unknown price excluded from budget',()=>assert.ok(searchProperties({maxPriceCr:10}).every(p=>p.priceCr!==null)));
+test('unknown size excluded from area constraint',()=>assert.deepEqual(searchProperties({minYards:200}).map(p=>p.id),['KP-102','KP-104']));
+test('no matches returned honestly',()=>assert.deepEqual(searchProperties({maxPriceCr:1}),[]));
+test('property details preserve unknown values',()=>assert.equal(propertyDetail('kp-104').priceCr,null));
+test('unrecognized ID returns null',()=>assert.equal(propertyDetail('KP-999'),null));
+test('invalid arguments rejected',()=>assert.throws(()=>searchProperties({maxPriceCr:'3'})));
+test('SDK-compatible tool contract',async()=>{assert.equal((await propertyTools.listTools()).length,2);const result=JSON.parse(await propertyTools.callTool('search_properties',{maxPriceCr:3}));assert.equal(result.demo,true);assert.equal(result.matches[0].id,'KP-101');});
+test('unknown tool rejected',async()=>assert.rejects(propertyTools.callTool('book_visit',{})));
